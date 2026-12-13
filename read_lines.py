@@ -1,0 +1,10 @@
+#!/usr/bin/env python3
+f = open('app.py', 'rb')
+d = f.read()
+f.close()
+lines = d.split(b'\n')
+print('Line 189:', lines[188])
+print('Line 190:', lines[189])
+print('Line 191:', lines[190])
+print('Line 192:', lines[191])
+print('Line 193:', lines[192])
