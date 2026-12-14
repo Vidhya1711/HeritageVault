@@ -62,7 +62,7 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 # Gemini / AI assistant configuration
 # ---------------------------------------------------------------------------
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
 GEMINI_TEMPERATURE = min(max(_env_float("GEMINI_TEMPERATURE", 0.2), 0.0), 2.0)
 GEMINI_MAX_OUTPUT_TOKENS = max(_env_int("GEMINI_MAX_OUTPUT_TOKENS", 1200), 128)
 AI_CONTEXT_ROW_LIMIT = min(max(_env_int("AI_CONTEXT_ROW_LIMIT", 40), 5), 200)
@@ -105,7 +105,7 @@ PLANNED_MODULES: tuple[dict[str, str], ...] = (
     },
     {
         "key": "visitors",
-        "name": "Visitor Analytics",
+        "name": "Visitor Intelligence",
         "summary": "Attendance, revenue and satisfaction trends across galleries.",
     },
     {
@@ -119,6 +119,16 @@ PLANNED_MODULES: tuple[dict[str, str], ...] = (
         "summary": "Gemini-powered answers grounded strictly in the museum database.",
     },
 )
+
+MODULE_KEYS: tuple[str, ...] = tuple(module["key"] for module in PLANNED_MODULES)
+
+
+def get_module_meta(key: str) -> dict[str, str] | None:
+    """Return the module metadata dict for ``key``, or ``None`` if unknown."""
+    for module in PLANNED_MODULES:
+        if module["key"] == key:
+            return module
+    return None
 
 
 def ensure_directories() -> None:

@@ -1,485 +1,339 @@
-# HeritageVault
+﻿# HeritageVault
 
 **AI-Powered Heritage Preservation & Museum Intelligence Platform**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/release/python-31200/)
-[![Streamlit](https://static.streamlit.io/badges/streamlit-badge white.svg)](https://streamlit.io)
-[![Tests: 368 Passing](https://img.shields.io/badge/tests-368-passing-green.svg)](https://pytest.org)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-App-red.svg)](https://streamlit.io)
+
+HeritageVault is a Python + Streamlit museum intelligence platform that brings artifact records, risk assessment, exhibition readiness, restoration history, visitor analytics, and a database-grounded AI assistant into one dashboard. It is built on a validated SQLite database and a modular service/view architecture.
 
 ---
 
-## 📖 Project Overview
+## Project Overview and Purpose
 
-HeritageVault is a comprehensive, AI-powered museum intelligence platform that unifies artifact management, conservation tracking, exhibition readiness, restoration history, visitor analytics, and an AI heritage assistant into a single premium dashboard. Built with Python and Streamlit, it provides museum professionals with a modular, extensible system to preserve and manage cultural heritage collections.
+Museums often manage collection data in separate spreadsheets, notes, and systems. HeritageVault provides a single, read-focused workspace where staff can:
 
-> **Build Status** — Step 07: All 7 phases complete. 368/368 tests passing. Production database SHA-256 verified unchanged.
+- review collection health and operational metrics,
+- search and inspect artifact records,
+- understand artifact risk through explainable scoring,
+- assess exhibition readiness,
+- monitor visitor trends and revenue,
+- review restoration and conservation history,
+- ask natural-language questions grounded in database records.
 
----
+The purpose of this project is to demonstrate a practical heritage-management system with clear data integrity, explainable logic, and a professional dashboard interface.
 
-## 🎯 Problem Statement
+## Problem Statement
 
-Museums and heritage institutions struggle with fragmented workflows across disparate systems for artifact cataloging, conservation tracking, exhibition planning, restoration management, visitor analytics, and AI-powered visitor engagement. These silos lead to:
+Heritage and museum teams commonly face:
 
-- Manual, error-prone data entry and tracking
-- Lack of visibility into conservation risks and restoration timelines
-- No centralized visitor analytics or satisfaction tracking
-- Limited AI-powered insights grounded in museum data
-- Inability to scale as collections grow
+- fragmented artifact, conservation, exhibition, and visitor information,
+- limited visibility into which artifacts need urgent attention,
+- manual and error-prone reporting,
+- difficulty checking exhibition suitability before display,
+- no simple way to ask questions across structured museum records.
 
-HeritageVault solves these problems by providing an integrated platform with a consistent museum design system, database-grounded AI, and read-only analytics — all built on a validated SQLite schema with foreign-key enforcement.
+HeritageVault addresses these issues by using one SQLite database as the source of truth and exposing the data through focused modules and analytics views.
 
----
+## Objectives
 
-## 📊 Project Objectives
+- Provide a unified dashboard for museum collection intelligence.
+- Store and validate museum data using a relational SQLite schema with foreign-key enforcement.
+- Support searchable artifact catalog access with safe, parameterized queries.
+- Provide an explainable risk score for artifacts (HeritageGuard).
+- Assess exhibition readiness using condition, risk, conservation, restoration, and assignment data.
+- Present visitor analytics and downloadable CSV reports.
+- Present restoration and conservation timeline information.
+- Provide an AI assistant that answers only from retrieved database records.
+- Keep incomplete features clearly marked instead of pretending they are implemented.
 
-| Objective | Status |
-|---|---|
-| Modular project structure with 8 planned product modules | ✅ Complete |
-| Validated SQLite schema with foreign-key enforcement | ✅ Complete |
-| Premium museum-designed UI with consistent visual language | ✅ Complete |
-| AI Heritage Assistant with database-grounded responses | ✅ Complete |
-| Visitor analytics with trends, demographics, and CSV exports | ✅ Complete |
-| HeritageGuard explainable risk scoring | ✅ Complete |
-| Exhibition readiness intelligence | ✅ Complete |
-| Restoration timeline with conservation records | ✅ Complete |
+## Key Features
 
----
+- **Unified dashboard** with live collection metrics and database health status.
+- **Smart artifact catalog** with keyword/category/condition/location/display/value filters and detail view.
+- **HeritageGuard risk scoring** with transparent factor-by-factor explanations (deterministic heuristic, not AI).
+- **Exhibition readiness assessment** with eligibility labels, factor explanations, conflicts, and recommendations.
+- **Visitor intelligence** with metrics, trends, demographics, exhibition analytics, revenue analytics, and CSV export.
+- **Restoration timeline** combining restoration and conservation events, follow-up visibility, and CSV export.
+- **AI Heritage Assistant** that retrieves database rows, optionally uses Gemini when explicitly enabled, and falls back to a deterministic database-grounded answer when Gemini is unavailable.
+- **Safe data handling**: parameterized SQL, input validation, no secrets in code, and privacy-aware prompt redaction.
+- **Honest module status**: Conservation Management is visible in navigation but marked **Not Yet Available**.
 
-## ✨ Key Features
+## Application Modules
 
-### Completed Modules (8 Planned)
+| # | Module | Status | What it does |
+|---|---|---|---|
+| 1 | **Dashboard** | Implemented | Shows collection snapshot metrics, database health, and quick access to key module content. |
+| 2 | **Smart Artifact Catalog** | Implemented | Searches and filters artifacts by keyword, category, condition, storage location, display status, and estimated value; shows artifact details. |
+| 3 | **HeritageGuard** | Implemented | Calculates a deterministic 0–100 risk score from condition, inspection overdue status, restoration follow-up/status, open conservation treatments, and damage keywords. |
+| 4 | **Conservation Management** | **Not Yet Available** | Planned module placeholder. The app intentionally shows this as unavailable; no fake conservation-management workflow is exposed. |
+| 5 | **Exhibition Intelligence** | Implemented | Evaluates artifact readiness for exhibition and provides eligibility, positive/negative factors, conflicts, and recommendations. |
+| 6 | **Visitor Intelligence** | Implemented | Displays visitor metrics, trends, demographics, exhibition analytics, revenue analytics, visitor records, and CSV downloads. |
+| 7 | **Restoration Timeline** | Implemented | Displays restoration/conservation timeline events, summaries, upcoming conservation, search/filter tools, and CSV export. |
+| 8 | **AI Heritage Assistant** | Implemented | Answers user questions using retrieved database records. Uses Gemini only when configured and explicitly enabled; otherwise returns a deterministic grounded fallback. |
 
-| # | Module | Description |
+### Module Notes
+
+- **HeritageGuard is not a machine-learning model.** It is an explainable rule-based scoring method designed for prioritisation.
+- **The AI Assistant is not RAG and does not use embeddings or vector databases.** It retrieves relevant rows with SQL, builds a constrained prompt from those rows, validates citations, and can fall back to a database-only answer.
+- **Conservation Management is intentionally not implemented yet.** Conservation records already exist in the database and are used read-only by HeritageGuard, Exhibition Intelligence, Restoration Timeline, and the AI Assistant.
+
+## Technology Stack
+
+The stack below reflects the actual project dependencies and source code.
+
+| Category | Technology | Use in HeritageVault |
 |---|---|---|
-| 01 | **Dashboard** | Live collection metrics, database health, restoration follow-ups, module roadmap |
-| 02 | **Smart Artifact Catalog** | Search and explore 28 artifacts across 10 categories with filters, detail views, and grid display |
-| 03 | **HeritageGuard** | Explainable risk scoring for conservation records with risk levels, explanations, and protective FK policies |
-| 04 | **Exhibition Readiness** | Eligibility scoring, date conflict detection, recommendations for 6 exhibition programs |
-| 05 | **Restoration Timeline** | Conservation records, 15 restoration records with follow-ups, upcoming activities, CSV exports |
-| 06 | **Visitor Analytics** | Visitor metrics, daily/weekly/monthly trends, demographics, exhibition analytics, satisfaction, revenue |
-| 07 | **AI Heritage Assistant** | Gemini-powered Q&A grounded strictly in database records (no RAG; says when info unavailable) |
-| 08 | **Conservation Management** (conceptual) | Planned module for future development |
+| Language | Python 3.12+ | Application logic, services, database access, tests |
+| Web UI | Streamlit | Dashboard and module interface |
+| Database | SQLite (`sqlite3`) | Local relational data storage |
+| Data processing | pandas | Visitor trend/dataframe handling and tabular display support |
+| Visualization | Plotly | Charts for risk, readiness, visitor trends, and revenue |
+| AI SDK | `google-genai` | Optional Gemini API client for the AI assistant |
+| Configuration | `python-dotenv` | Loads local `.env` values (optional) |
+| Image dependency | Pillow | Included runtime dependency |
+| Testing | pytest | Automated tests for services, views, database, and navigation |
 
-### Core Capabilities
+## System Architecture and Application Workflow
 
-- **Artifact Search & Filtering**: Keyword, category, condition, storage location, display status, estimated value range
-- **Risk Assessment**: Explainable scoring for conservation records with protective database policies
-- **Exhibition Eligibility**: Date conflict detection, status validation, eligibility recommendations
-- **Visitor Analytics**: Aggregated metrics (visitors, people/sum, satisfaction, revenue), trends (daily/weekly/monthly), country distribution, ticket-type breakdown
-- **CSV Exports**: Formula injection-protected exports (`_safe_csv_value` neutralizes `=`, `+`, `-`, `@` prefixes; `\r` removed)
-- **Satisfaction Analytics**: Overall average, distribution pie charts, low-satisfaction indicators
-- **Revenue Analytics**: Total revenue, average per visit, breakdowns by ticket type, exhibition, and date
-- **Database Integrity**: `PRAGMA foreign_keys = ON`, `PRAGMA integrity_check`, `PRAGMA foreign_key_check` per connection
-- **Gemini AI**: Strictly database-grounded (no RAG); retrieved rows as only factual context; explicit "unavailable" responses
-- **Responsive UI**: HeritageVault design system (navy/gold/beige, Cormorant Garamond/Inter fonts)
+### Architecture
 
----
+HeritageVault follows a simple layered structure:
 
-## 🛠️ Technologies and Tools
+1. **UI layer (Streamlit)**
+   - `app.py` handles app startup, sidebar navigation, routing, dashboard rendering, and safe module loading.
+   - `heritagevault/views/` contains module-specific view rendering.
+   - `heritagevault/components.py` and `heritagevault/theme.py` provide reusable UI components and styling.
 
-| Category | Details |
-|---|---|
-| **Language** | Python 3.12+ |
-| **UI Framework** | Streamlit |
-| **Database** | SQLite with `PRAGMA foreign_keys = ON` |
-| **Data Analysis** | Pandas |
-| **Visualization** | Plotly (interactive bar, pie, line charts) |
-| **AI/GenAI** | Google Gemini API (`gemini-2.5-flash`) |
-| **CSS/Styling** | Custom theme (navy/gold/beige, Cormorant Garamond/Inter) |
-| **HTML Components** | Reusable primitives (hero, metrics, panels, chips, sidebar, roadmap, footer) |
-| **Testing** | Pytest (368 tests passing); tmp_path temporary databases |
-| **Environment** | python-dotenv for safe API key management |
-| **CSS** | Custom component library with CSS variables and responsive breakpoints |
+2. **Service layer**
+   - `heritagevault/services/` contains business logic and read-only data access.
+   - Services return plain Python dictionaries/lists for the UI.
+   - Catalog/overview/HeritageGuard services use `database.py` helpers; other services use parameterized SQLite queries.
 
----
+3. **Data layer**
+   - `database.py` manages SQLite connections, schema creation, integrity checks, and query helpers.
+   - `data/heritagevault.db` stores the application data.
+   - `config.py` centralizes paths and environment-based settings.
 
-## 🏗️ System Architecture
+4. **Optional AI layer**
+   - `heritagevault/services/assistant.py` retrieves relevant rows from SQLite.
+   - It builds a constrained prompt containing retrieved records.
+   - If live Gemini is enabled and configured, it calls Gemini through `google-genai`.
+   - If Gemini is unavailable/disabled, it returns a deterministic fallback answer.
 
-```mermaid
-flowchart TD
-    subgraph Streamlit UI
-        direction TB
-        UI[Streamlit Pages]
-        VI[View Modules]
-        TH[Theme CSS]
-        CP[Components HTML]
-    end
-    
-    subgraph Application Layer
-        direction TB
-        AP[app.py Entry Point]
-        SV[Service Modules]
-    end
-    
-    subgraph Database Layer
-        direction TB
-        DB[(SQLite: heritagevault.db)]
-    end
-    
-    subgraph AI Layer
-        direction TB
-        GEM[Gemini API]
-    end
-    
-    UI --> AP
-    AP --> SV
-    AP --> VI
-    AP --> TH
-    AP --> CP
-    
-    SV --> DB
-    VI --> DB
-    
-    AP --> GEM
-    GEM -->|Database-grounded responses| VI
-    
-    style Streamlit fill:#e8f5ff,stroke:#1976d2,stroke-width:2px
-    style SQLite fill:#fff3e0,stroke:#fb8c00,stroke-width:2px
-    style Gemini fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
+### Workflow
+
+```text
+User
+  -> Streamlit UI (app.py / module views)
+  -> Service function (validation + business logic)
+  -> SQLite database (parameterized read query)
+  -> Results returned to UI
+  -> Charts/tables/cards rendered
+
+AI Assistant question
+  -> validate question
+  -> retrieve matching database records
+  -> build grounded context/citations
+  -> Gemini enabled? yes: call Gemini | no: deterministic fallback
+  -> answer shown with citations/status
 ```
 
-### Data Flow
+## Project Folder Structure
 
-1. **User interacts** with Streamlit sidebar/ widgets
-2. **app.py** determines active module via `st.session_state.er_active_module`
-3. **View module** renders UI and calls appropriate **service function**
-4. **Service** performs business logic with **parameterized SQL** on SQLite
-5. **Results** return to view; Streamlit renders metrics, charts, tables
-6. **AI Assistant** sends retrieved rows to Gemini API; response grounded in database context only
-
-### Module Boundaries
-
-- **Service layer** (`heritagevault/services/`): All business logic, database queries, data aggregation
-- **View layer** (`heritagevault/views/`): Streamlit UI rendering, user interaction, chart construction
-- **Shared**: `heritagevault/theme.py` (CSS), `heritagevault/components.py` (HTML primitives), `config.py` (settings)
-
----
-
-## 📁 Project Folder Structure
-
-```
+```text
 HeritageVault/
-├── app.py                          # Streamlit entry point (navigation, hero, metrics, module rendering)
-├── config.py                       # Paths, Gemini settings, module registry, env vars
-├── database.py                     # SQLite schema, PRAGMA FK, integrity/FK validation, helpers
+├── app.py                          # Main Streamlit application (routing, dashboard, catalog UI)
+├── config.py                       # Paths, module metadata, Gemini/environment settings
+├── database.py                     # SQLite schema, connection, validation, query helpers
+├── seed_data.py                    # Deterministic sample data seeding
 ├── requirements.txt                # Runtime dependencies
-├── requirements-dev.txt            # Test dependencies
-├── .env.example                    # Environment template (no real secrets)
-├── .gitignore                      # Excludes venv, pcache, .env, DB files, uploads
-├── README.md                     # Project documentation
+├── requirements-dev.txt            # Development/test dependency include
+├── .env.example                    # Environment variable template
+├── LICENSE                         # MIT license
+├── README.md                       # Project documentation
 ├── data/
-│   ├── heritagevault.db            # Local SQLite database (git-ignored)
-│   └── uploads/                    # Artifact imagery uploads (git-keep protected)
+│   └── heritagevault.db            # SQLite database (local runtime data)
 ├── heritagevault/
-│   ├── __init__.py                 # Package init
-│   ├── theme.py                    # Navy/gold/beige design system (400+ lines CSS)
-│   ├── components.py               # Reusable HTML primitives (hero, metrics, panels, chips)
-│   └── services/
-│       ├── __init__.py             # Service-layer map for future modules
-│       ├── overview.py             # Landing-page read-only analytics
-│       ├── catalog.py              # Artifact search and filtering
-│       ├── exhibition_readiness.py # Eligibility scoring and recommendations
-│       ├── heritage_guard.py       # Explainable risk scoring
-│       ├── restoration_timeline.py # Conservation records and follow-ups
-│       └── visitor_intelligence.py # Visitor analytics, trends, demographics, CSV exports
-└── tests/
-    ├── test_database.py            # Schema, FK, constraint and seeding tests
-    ├── test_catalog.py             # Artifact search and filter tests
-    ├── test_heritage_guard.py      # Risk assessment tests
-    ├── test_exhibition_readiness.py# Eligibility scoring tests
-    ├── test_digital_restoration_timeline.py # Restoration records tests
-    └── test_visitor_intelligence.py # 52 tests (trends, demographics, CSV, metrics)
+│   ├── components.py               # Reusable UI HTML/components
+│   ├── theme.py                    # Streamlit theme/CSS
+│   ├── services/                   # Business logic and data access
+│   │   ├── overview.py
+│   │   ├── catalog.py
+│   │   ├── heritage_guard.py
+│   │   ├── exhibition_readiness.py
+│   │   ├── visitor_intelligence.py
+│   │   ├── restoration_timeline.py
+│   │   └── assistant.py
+│   └── views/                      # Streamlit module views
+│       ├── assistant.py
+│       ├── heritage_guard.py
+│       ├── exhibition_readiness.py
+│       ├── visitor_intelligence.py
+│       └── restoration_timeline.py
+├── scripts/
+│   ├── init_db.py                  # Initialize/reset database
+│   └── verify_db.py                # Database verification report
+└── tests/                          # Pytest test suite
 ```
 
----
+## Installation and Setup (Windows)
 
-## 🚀 Installation & Setup (Windows)
-
-### 1. Prerequisites
+### Prerequisites
 
 - Windows 10/11
 - Python 3.12+ installed
-- Git (optional, for version control)
+- Git (optional)
 
-### 2. Create Virtual Environment
+### 1. Clone or open the project
 
 ```powershell
-# 1. Create and activate virtual environment
+cd C:\Users\<YourName>\OneDrive\Documents\HeritageVault
+```
+
+If cloning from GitHub:
+
+```powershell
+git clone https://github.com/Vidhya1711/HeritageVault.git
+cd HeritageVault
+```
+
+### 2. Create and activate a virtual environment
+
+```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
+```
 
-# 2. Install dependencies
+### 3. Install dependencies
+
+```powershell
 pip install -r requirements.txt
 ```
 
-### 3. Configure Gemini API (Required for AI Assistant)
+For development/testing tools:
 
 ```powershell
-# 3. Copy environment template
-copy .env.example .env
-
-# 4. Add your Gemini API key
-# Edit .env file and add:
-# GEMINI_API_KEY=your_actual_key_here
-# GEMINI_MODEL=gemini-2.5-flash
-# Optional: GEMINI_TEMPERATURE=0.2
-# Optional: GEMINI_MAX_OUTPUT_TOKENS=1200
-# Optional: AI_CONTEXT_ROW_LIMIT=40
-
-# Never commit .env to version control — it's git-ignored
+pip install -r requirements-dev.txt
 ```
 
-### 4. Initialize Database
+### 4. Configure environment variables
+
+Copy the example file:
 
 ```powershell
-# 5. Initialize schema and load sample data
+Copy-Item .env.example .env
+```
+
+Edit `.env` and set values as needed (see configuration section below).
+
+### 5. Initialize the database (first run or reset)
+
+```powershell
 python scripts/init_db.py
+```
 
-# Or schema only (skip seeding):
+Useful options:
+
+```powershell
 python scripts/init_db.py --skip-seed
-
-# To rebuild from scratch:
 python scripts/init_db.py --reset --yes
 ```
 
-### 5. Verify Database
+## Run the Application
+
+From the project root:
 
 ```powershell
-# 6. Full database verification report
-python scripts/verify_db.py
-```
-
-### 6. Launch the Application
-
-```powershell
-# 7. Start Streamlit
 streamlit run app.py
 ```
 
-The app will open at `http://localhost:8501` in your default browser.
+Streamlit will open the app in your browser (usually at `http://localhost:8501`).
 
----
+## Configuration Instructions (Gemini API)
 
-## 🔐 Gemini API Configuration
+The AI assistant can run in two modes:
 
-### Secure Configuration Methods
+- **Gemini disabled / not configured**: returns a deterministic, database-grounded fallback answer.
+- **Gemini enabled and configured**: sends a constrained prompt built from retrieved database rows.
 
-#### Method 1: `.env` File (Recommended for local development)
+### Safe setup
+
+1. Copy `.env.example` to `.env`.
+2. Set your key in `.env` (local only).
+3. Set `ENABLE_LIVE_GEMINI=true` only when you want live Gemini calls.
+
+Example:
 
 ```dotenv
-# .env file — git-ignored, never commit
-GEMINI_API_KEY=your_actual_key_here
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_API_KEY=your_real_key_here
+GEMINI_MODEL=gemini-3.5-flash-lite
 GEMINI_TEMPERATURE=0.2
 GEMINI_MAX_OUTPUT_TOKENS=1200
 AI_CONTEXT_ROW_LIMIT=40
+ENABLE_LIVE_GEMINI=true
 ```
 
-**Important**: The `.env` file is listed in `.gitignore` and should never be committed to version control.
+### Important safety notes
 
-#### Method 2: Streamlit Secrets (For deployment)
+- **Never commit `.env` or real API keys to GitHub.**
+- `.env` is ignored by `.gitignore`; `.env.example` is safe to commit.
+- The application reads configuration from environment variables / local `.env` through `config.py`.
+- The assistant does not accept API keys from the browser UI.
+- If no valid key is configured, the rest of the application still works.
 
-Create `.streamlit/secrets.toml`:
+## Testing and Verification
 
-```toml
-# .streamlit/secrets.toml — do NOT commit to repo if it contains real keys
-GEMINI_API_KEY = "your_key_here"
-```
+### Run tests
 
-**Note**: Streamlit Cloud and other platforms provide built-in secrets management.
-
-#### Method 3: System Environment Variable
-
-```powershell
-# Set in PowerShell
-$env:GEMINI_API_KEY="your_key_here"
-
-# Or in CMD
-set GEMINI_API_KEY=your_key_here
-```
-
-### Gemini Key Validation
-
-The app validates the key via `config.gemini_is_configured()` which checks:
-- Key is not empty
-- Key is not a placeholder (`your-key-here`, `your_api_key`, etc.)
-- Key length >= 20 characters
-
-If no valid key is found, the AI Assistant gracefully shows "Key not configured" and the rest of the app functions normally.
-
----
-
-## ▶️ Running the Project
-
-```powershell
-# From the project root
-streamlit run app.py
-```
-
-The application will start at `http://localhost:8501`.
-
-### Initial Render
-
-On first render:
-- Database health diagnostics run
-- Overview metrics load
-- Sidebar navigation appears
-- Filter options for the Artifact Catalog populate from data
-- AI Assistant shows key status
-
-### Subsequent Renders
-
-- Session state persists module selection
-- Filter selections remain across reruns (unless explicitly cleared)
-- Module roadmap always displays all 8 planned modules
-
----
-
-## 🗄️ Database Details
-
-### SQLite Schema
-
-Six related tables with primary keys, foreign keys, CHECK constraints, and a timestamp trigger:
-
-| Table | Key Fields | Constraints |
-|---|---|---|
-| `artifacts` | `artifact_id` PK, `accession_number` UNIQUE | Category/condition whitelists, inspection interval 7–1095 days, non-negative values, 0/1 display flag |
-| `conservation_records` | `record_id` PK, `artifact_id` FK | Status whitelist, cost ≥ 0, completion cannot precede scheduling |
-| `exhibitions` | `exhibition_id` PK, `code` UNIQUE | Status whitelist, `end_date >= start_date` |
-| `exhibition_artifacts` | `assignment_id` PK, two FKs | `UNIQUE(exhibition_id, artifact_id)`, positive display order |
-| `visitors` | `visitor_id` PK, optional `exhibition_id` FK | Visitor/ticket/age whitelists, group size 1–500, rating 1–5, revenue ≥ 0 |
-| `restoration_records` | `restoration_id` PK, two FKs | Status whitelist, follow-up flag 0/1, dates and cost checks |
-
-### Relationship Policies
-
-- `conservation_records` and `restoration_records` protect artifacts from deletion (`ON DELETE RESTRICT`)
-- `exhibition_artifacts` assignments cascade when an exhibition is deleted
-- Deleting an exhibition sets `visitors.exhibition_id` to `NULL` (keeps anonymised attendance data)
-- `restoration_records.conservation_record_id` is optional; sets to `NULL` if treatment record removed
-
-### Database Validation
-
-`database.validate_database()` runs:
-- `PRAGMA integrity_check`
-- `PRAGMA foreign_key_check`
-- Orphan scan
-- Idempotence check
-- Final validation report
-
-### Sample Dataset
-
-- **28 artifacts** across 10 categories and 5 condition levels
-- **17 conservation records** with conservators, materials, and costs
-- **6 exhibitions** spanning active, scheduled, draft, and completed programs
-- **26 exhibition assignments** with scheduling overlaps and fragile objects
-- **150 days of visitor history** with attendance, countries, ticket types, satisfaction, revenue
-- **15 restoration records** with follow-up obligations (several intentionally overdue)
-
-Dates are deterministic (fixed random seed) and refuse to duplicate on re-run.
-
----
-
-## 🧪 Testing
-
-### Test Suite
-
-| Metric | Count |
-|---|---|
-| **Total tests** | **368** |
-| **Passed** | **368** |
-| **Failed** | **0** |
-| **Skipped** | **0** |
-| **Original Phase 5/6 tests** | **316** |
-| **Phase 7 visitor intelligence tests** | **52** |
-
-### Test Structure
-
-| Test File | Tests | Purpose |
-|---|---|---|
-| `test_database.py` | Schema, FK, constraint, seeding tests | Verifies database integrity |
-| `test_catalog.py` | Artifact search and filter tests | Verifies catalog functionality |
-| `test_heritage_guard.py` | Risk assessment tests | Verifies risk scoring logic |
-| `test_exhibition_readiness.py` | Eligibility scoring tests | Verifies exhibition readiness |
-| `test_digital_restoration_timeline.py` | Restoration records tests | Verifies timeline and follow-ups |
-| `test_visitor_intelligence.py` | **52 tests** | Visitor metrics, trends, demographics, CSV exports, edge cases |
-
-### Running Tests
+Run the full test suite:
 
 ```powershell
 pytest
 ```
 
-All 368 tests run in approximately 2 minutes. Tests use `tmp_path` temporary databases only — the production database is never modified.
+Run selected tests (examples):
 
-### Test Coverage Highlights
+```powershell
+pytest tests/test_navigation.py tests/test_database.py -q
+pytest tests/test_catalog.py tests/test_heritage_guard_view.py -q
+pytest tests/test_visitor_intelligence.py tests/test_exhibition_readiness.py tests/test_digital_restoration_timeline.py -q
+```
 
-- Date-range filtering consistency (filtered ≤ unfiltered)
-- CSV formula injection protection (all 4 prefixes neutralized)
-- Empty database edge cases (metrics, trends, demographics, revenue)
-- Weekly trends `strftime` format correctness
-- Satisfaction calculation with date filters
-- Revenue analytics with date filter parameter binding
+### Verify database
 
----
+```powershell
+python scripts/verify_db.py
+```
 
-## 📸 Screenshots
+### Local verification notes (this update)
 
-*(Placeholders — add actual screenshots after launching the app)*
+The following checks were run in this workspace before preparing the Git update:
 
-| Feature | Screenshot |
-|---|---|
-| Dashboard Overview | ![Dashboard](screenshots/dashboard.png) |
-| Artifact Catalog | ![Catalog](screenshots/catalog.png) |
-| HeritageGuard Risk Scoring | ![HeritageGuard](screenshots/heritage_guard.png) |
-| AI Heritage Assistant | ![AI Assistant](screenshots/ai_assistant.png) |
-| Visitor Analytics | ![Visitor Analytics](screenshots/visitor.png) |
+- `python -m py_compile` on the main application, services, and view modules: **passed**.
+- Targeted pytest run covering navigation, catalog, visitor, exhibition, restoration timeline, HeritageGuard view, and database tests: **191 passed**.
 
-> Add these screenshots to a `docs/screenshots/` directory and reference them above.
+If you run the full suite in your environment, review any failures and confirm whether they are environment-related or pre-existing.
 
----
+## Future Enhancements
 
-## 🔮 Future Enhancements
+- Implement the **Conservation Management** module (treatment workflow, scheduling UI, materials/cost management).
+- Add create/update workflows with role-based access control.
+- Add artifact image upload/management UI.
+- Add export/report generation (PDF/Excel summaries).
+- Add pagination and advanced filtering for large datasets.
+- Add authentication and audit logging.
+- Add deployment packaging (Docker/cloud deployment).
+- Improve assistant retrieval quality with richer structured query support (without exposing secrets).
 
-- **Module 08**: Conservation Management — full CRUD for conservation treatments and costs
-- **Module 09**: User Authentication and Authorization — role-based access control
-- **Advanced AI**: RAG (Retrieval-Augmented Generation) with vector embeddings for semantic artifact search
-- **Image Upload**: Pillow-based artifact image management with resizing and gallery display
-- **Export Enhancements**: Excel export for analytics, PDF reports for exhibitions
-- **API**: REST API endpoints for third-party integrations
-- **Multi-user**: Concurrent user support with session management
-- **Dark/Light Theme**: Toggle between heritage dark mode and light mode
+## License
 
----
+This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) file for details.
 
-## 👥 Author and Project Information
+## Acknowledgements
 
-**Project**: HeritageVault — AI-Powered Heritage Preservation & Museum Intelligence Platform  
-**Version**: 0.1.0  
-**Primary Language**: Python 3.12  
-**Framework**: Streamlit  
-**Database**: SQLite with foreign-key enforcement  
-**AI**: Google Gemini API (database-grounded, no RAG)  
-**Design**: Navy/gold/beige color system, Cormorant Garamond / Inter fonts  
-
-**Contact**: For technical evaluation or collaboration, please reach out via the GitHub repository.
-
-**Repository**: [https://github.com/Vidhya1711/HeritageVault](https://github.com/Vidhya1711/HeritageVault)
-
----
-
-## 📜 License
-
-HeritageVault is licensed under the **MIT License**. See the `LICENSE` file for details.
-
----
-
-## 🙏 Acknowledgments
-
-- Google Gemini API for grounded AI assistance
-- Streamlit for rapid Python web app development
-- Plotly for interactive data visualization
-- Pillow for image handling
-- The museum and heritage preservation community for inspiration
-
----
+- Streamlit for the application framework.
+- Plotly and pandas for analytics and visualization support.
+- Google Gemini API (`google-genai`) for optional AI assistant responses.
+- The museum and heritage preservation domain for the project inspiration.

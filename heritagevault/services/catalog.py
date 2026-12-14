@@ -82,9 +82,10 @@ def _build_where_clause(filters: Dict[str, Any]) -> Tuple[str, Tuple[Any, ...]]:
             params.append(cat)
         if or_parts:
             # Remove the previous single "category = ?" condition if present,
-            # then extend with the OR-parts.
+            # then add the OR-parts as ONE grouped condition so they are not
+            # combined with the surrounding AND filters.
             conditions = [c for c in conditions if not c.startswith("category =")]
-            conditions.extend(or_parts)
+            conditions.append("(" + " OR ".join(or_parts) + ")")
 
     # Condition filter
     condition = filters.get("condition")

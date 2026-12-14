@@ -114,10 +114,17 @@ def panel(title: str, body_html: str) -> str:
     """
 
 
-def module_list(modules: Iterable[Mapping[str, str]], badge: str = "Planned") -> str:
-    """Render the planned product modules as a roadmap list."""
+def module_list(
+    modules: Iterable[Mapping[str, str]],
+    badge: str = "Planned",
+    *,
+    start_index: int = 1,
+    status_map: Mapping[str, str] | None = None,
+) -> str:
+    """Render product modules as a numbered roadmap/status list."""
     items = []
-    for index, module in enumerate(modules, start=1):
+    for index, module in enumerate(modules, start=start_index):
+        item_badge = status_map.get(module.get("key", ""), badge) if status_map else badge
         items.append(
             f"""
             <div class="hv-module">
@@ -126,7 +133,7 @@ def module_list(modules: Iterable[Mapping[str, str]], badge: str = "Planned") ->
                     <div class="hv-module-name">{esc(module.get("name", ""))}</div>
                     <div class="hv-module-summary">{esc(module.get("summary", ""))}</div>
                 </div>
-                <div class="hv-module-badge">{esc(badge)}</div>
+                <div class="hv-module-badge">{esc(item_badge)}</div>
             </div>
             """
         )
@@ -195,3 +202,5 @@ def footer() -> str:
         <span>Foundation build · {esc(config.APP_VERSION)}</span>
     </div>
     """
+
+

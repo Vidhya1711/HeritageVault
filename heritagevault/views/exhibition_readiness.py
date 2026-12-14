@@ -13,6 +13,7 @@ never issues SQL itself.
 from __future__ import annotations
 
 from datetime import date
+from pathlib import Path
 
 import plotly.graph_objects as go
 import streamlit as st
@@ -53,14 +54,16 @@ ELIGIBILITY_METRIC_TONES: dict[str, str] = {
 }
 
 # ---------------------------------------------------------------------------
-# Filters state initialisation (must happen before any widget runs)
+# Filters state initialisation (runs before any widget is created)
 # ---------------------------------------------------------------------------
 
-if "er_category_filter" not in st.session_state:
-    st.session_state.er_category_filter = []
+def _init_session_state() -> None:
+    """Initialise the filter state keys used by this view's widgets."""
+    if "er_category_filter" not in st.session_state:
+        st.session_state.er_category_filter = []
 
-if "er_eligibility_filter" not in st.session_state:
-    st.session_state.er_eligibility_filter = "All"
+    if "er_eligibility_filter" not in st.session_state:
+        st.session_state.er_eligibility_filter = "All"
 
 
 # ---------------------------------------------------------------------------
@@ -227,6 +230,12 @@ def _render_eligibility_distribution_figure(summary: dict[str, Any]) -> go.Figur
     # Order: Ready → Ready with Conditions → Not Ready → Requires Review
     order = [ELIGIBILITY_READY, ELIGIBILITY_READY_CONDITIONS, ELIGIBILITY_NOT_READY, ELIGIBILITY_REQUIRES_REVIEW]
     counts = {cat: int(summary.get(cat, 0)) for cat in order}
+    tone_colors = {
+        "ok": "#7fb98a",
+        "gold": "#c9a24a",
+        "danger": "#d98a7d",
+        "warning": "#e0a95e",
+    }
 
     figure = go.Figure(
         go.Bar(
@@ -234,7 +243,7 @@ def _render_eligibility_distribution_figure(summary: dict[str, Any]) -> go.Figur
             y=[cat for cat in order],
             orientation="h",
             marker_color=[
-                ELIGIBILITY_TONES[cat] for cat in order
+                tone_colors.get(ELIGIBILITY_TONES[cat], "#9cafc4") for cat in order
             ],
             text=[counts[cat] for cat in order],
             textposition="outside",
@@ -358,7 +367,6 @@ def _render_artifact_table_row(artifact_data: dict[str, Any]) -> None:
                 ui.chip(
                     eligibility,
                     ELIGIBILITY_TONES.get(eligibility, ""),
-                    unsafe_allow_html=True,
                 )
             )
         with cols[3]:
@@ -512,9 +520,10 @@ def render_exhibition_readiness(
         is reported without invoking the service.
     """
     as_of_key = _normalize_as_of(as_of)
+    _init_session_state()
     database_path = _resolve_database_path(db_path)
 
-    if not database_path.is_file():
+    if not Path(database_path).is_file():
         st.warning(
             "No HeritageVault database was found at "
             f"`{database_path}`. Initialize the database before using Exhibition Readiness."

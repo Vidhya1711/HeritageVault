@@ -372,6 +372,52 @@ header[data-testid="stHeader"] {
 }
 
 /* ------------------------------ Streamlit widgets ------------------------------ */
+[data-testid="stSidebar"] .stButton {
+    margin-bottom: -0.35rem;
+}
+[data-testid="stSidebar"] .stButton > button {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: left;
+    padding: 0.5rem 0.72rem;
+    border-radius: 8px;
+    font-size: 0.83rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+[data-testid="stSidebar"] .stButton > button[kind="secondary"],
+[data-testid="stSidebar"] [data-testid="stBaseButton-secondary"] {
+    background: rgba(255, 255, 255, 0.015);
+    color: #c6cfda;
+    border: 1px solid transparent;
+    box-shadow: none;
+}
+[data-testid="stSidebar"] .stButton > button[kind="secondary"]:hover,
+[data-testid="stSidebar"] [data-testid="stBaseButton-secondary"]:hover {
+    background: rgba(201, 162, 74, 0.09);
+    border-color: rgba(201, 162, 74, 0.28);
+    color: var(--hv-beige);
+    transform: none;
+    box-shadow: none;
+}
+[data-testid="stSidebar"] .stButton > button[kind="primary"],
+[data-testid="stSidebar"] [data-testid="stBaseButton-primary"] {
+    background: linear-gradient(90deg, rgba(201,162,74,0.22), rgba(201,162,74,0.06));
+    border: 1px solid rgba(201, 162, 74, 0.5);
+    color: var(--hv-beige);
+    font-weight: 600;
+    box-shadow: none;
+}
+[data-testid="stSidebar"] .stButton > button[kind="primary"]:hover,
+[data-testid="stSidebar"] [data-testid="stBaseButton-primary"]:hover {
+    background: linear-gradient(90deg, rgba(201,162,74,0.28), rgba(201,162,74,0.1));
+    border-color: rgba(228, 200, 125, 0.7);
+    color: var(--hv-beige);
+    transform: none;
+    box-shadow: none;
+}
+
 .stButton > button {
     background: linear-gradient(180deg, #d3ad57, #b28c35);
     color: #0a1524;

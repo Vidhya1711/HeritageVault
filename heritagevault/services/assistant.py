@@ -1193,12 +1193,49 @@ def build_context(
     collection_summary = _load_collection_summary(resolved_path)
 
     risk_summary = None
+    conservation_rows = None
+
+    # If this is a risk question with no keyword matches, and the question
+    # involves conservation/condition/attention, try a conservation-specific query
+    # using actual database fields (condition status, inspection interval, conservation records)
+    if risk_question and not selected_rows and int(collection_summary.get("total_artifacts") or 0) > 0:
+        # Check if question involves conservation intent
+        q_lower = cleaned.lower()
+        conservation_keywords = ['conservation', 'condition', 'poor', 'critical', 'attention', 'urgent']
+        has_conservation_intent = any(term in q_lower for term in conservation_keywords)
+        
+        if has_conservation_intent:
+            # Build a conservation-specific WHERE clause using database fields
+            conditions = []
+            conditions.append("a.condition_status IN ('Poor', 'Critical')")
+            conditions.append("a.inspection_interval_days < 180")
+            conditions.append(
+                "EXISTS (SELECT 1 FROM conservation_records cr "
+                "WHERE cr.artifact_id = a.artifact_id AND cr.status != 'Completed')"
+            )
+            conservation_where = " OR ".join(conditions)
+            try:
+                conservation_rows = database.fetch_all(
+                    f"SELECT a.artifact_id, a.accession_number, a.name, a.condition_status "
+                    f"FROM artifacts a WHERE {conservation_where} "
+                    f"ORDER BY a.condition_status, a.name LIMIT {artifact_limit}",
+                    db_path=resolved_path,
+                )
+            except Exception:
+                conservation_rows = None
+
     if (
         risk_question
         and not selected_rows
         and int(collection_summary.get("total_artifacts") or 0) > 0
+        and not conservation_rows
     ):
         risk_summary = _risk_summary_payload(as_of_date, resolved_path)
+    elif risk_question and conservation_rows:
+        selected_rows = conservation_rows
+        search_terms = ["conservation attention"]
+        strategy = "conservation_query"
+        total_matches = len(conservation_rows)
 
     visitor_summary = (
         _load_visitor_summary(as_of_date, resolved_path)

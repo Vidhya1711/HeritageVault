@@ -15,12 +15,15 @@ never issues SQL itself.
 
 from __future__ import annotations
 
+import sqlite3
 from datetime import date
+from pathlib import Path
 from typing import Any
 
 import plotly.graph_objects as go
 import streamlit as st
 
+import config
 from heritagevault import components as ui
 from heritagevault.services.restoration_timeline import (
     get_restoration_timeline,
@@ -36,26 +39,28 @@ from heritagevault.services.heritage_guard import (
 
 
 # ---------------------------------------------------------------------------
-# Page state initialisation (must happen before any widget runs)
+# Page state initialisation (runs before any widget is created)
 # ---------------------------------------------------------------------------
 
-if "rt_artifact_filter" not in st.session_state:
-    st.session_state.rt_artifact_filter = []
+def _init_session_state() -> None:
+    """Initialise the filter state keys used by this view's widgets."""
+    if "rt_artifact_filter" not in st.session_state:
+        st.session_state.rt_artifact_filter = []
 
-if "rt_status_filter" not in st.session_state:
-    st.session_state.rt_status_filter = "All"
+    if "rt_status_filter" not in st.session_state:
+        st.session_state.rt_status_filter = "All"
 
-if "rt_conservation_status_filter" not in st.session_state:
-    st.session_state.rt_conservation_status_filter = "All"
+    if "rt_conservation_status_filter" not in st.session_state:
+        st.session_state.rt_conservation_status_filter = "All"
 
-if "rt_restorer_filter" not in st.session_state:
-    st.session_state.rt_restorer_filter = ""
+    if "rt_restorer_filter" not in st.session_state:
+        st.session_state.rt_restorer_filter = ""
 
-if "rt_date_from" not in st.session_state:
-    st.session_state.rt_date_from = None
+    if "rt_date_from" not in st.session_state:
+        st.session_state.rt_date_from = None
 
-if "rt_date_to" not in st.session_state:
-    st.session_state.rt_date_to = None
+    if "rt_date_to" not in st.session_state:
+        st.session_state.rt_date_to = None
 
 
 # ---------------------------------------------------------------------------
@@ -96,6 +101,12 @@ def _safe_text(value: Any) -> str:
     return text
 
 
+def _resolve_database_path(db_path: str | Path | None) -> Path:
+    """Resolve the configured or supplied database path without creating it."""
+    path = Path(db_path) if db_path is not None else Path(config.DATABASE_PATH)
+    return path.expanduser().resolve()
+
+
 def _build_sidebar_filters() -> dict[str, Any]:
     """Build the sidebar filter state and return filter dict for service calls.
 
@@ -105,7 +116,7 @@ def _build_sidebar_filters() -> dict[str, Any]:
     import heritagevault.services.catalog as cat
 
     # Artifact selector - multiselect with category groupings
-    conn = sqlite3.connect(heritagevault.database.DATABASE_PATH)
+    conn = sqlite3.connect(config.DATABASE_PATH)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
 
@@ -216,7 +227,7 @@ def _build_sidebar_filters() -> dict[str, Any]:
 def render_restoration_timeline(db_path: str | None = None) -> None:
     """Render the Digital Restoration Timeline dashboard."""
 
-    from heritagevault import config
+    _init_session_state()
 
     # Resolve database path
     resolved_path = _resolve_database_path(db_path)
@@ -393,7 +404,7 @@ def render_restoration_timeline(db_path: str | None = None) -> None:
     st.subheader("Upcoming Conservation & Follow-up Schedule")
 
     if upcoming:
-        for event in upcoming[:20]:  # show top 20
+        for index, event in enumerate(upcoming[:20]):  # show top 20
             event_type = event["event_type"]
             severity = "info"
             if event["status"] == "Overdue" or (event["event_type"] == "restoration_followup" and event.get("follow_up_required")):
@@ -407,7 +418,7 @@ def render_restoration_timeline(db_path: str | None = None) -> None:
                 if event["end_date"]:
                     st.caption(f"Completion: {_format_date_display(event['end_date'])}")
                 # Link to artifact detail
-                if st.button(f"View details", key=f"upcoming_{event['id']}"):
+                if st.button(f"View details", key=f"upcoming_{index}_{event['id']}"):
                     st.session_state["rt_selected_artifact"] = event["artifact_id"]
                     st.rerun()
                 st.divider()
