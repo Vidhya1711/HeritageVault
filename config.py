@@ -23,22 +23,63 @@ if load_dotenv is not None and _ENV_FILE.exists():
     load_dotenv(_ENV_FILE)
 
 
+def _streamlit_secret(name: str) -> str | None:
+    """Return a Streamlit secret value when available, otherwise ``None``.
+
+    A GitHub checkout or a Streamlit Cloud deployment does not contain the
+    local ``.env`` file. Secrets configured for the Streamlit app are the
+    secure replacement. Both top-level keys and a ``[gemini]`` section are
+    accepted; no secret value is logged or exposed to the browser.
+    """
+    try:
+        import streamlit as st
+
+        secrets = st.secrets
+        if name in secrets:
+            value = secrets[name]
+            return str(value).strip() if value is not None else None
+
+        section = secrets.get("gemini")
+        if section and name in section:
+            value = section[name]
+            return str(value).strip() if value is not None else None
+    except Exception:
+        return None
+    return None
+
+
+def _setting(name: str, default: str = "") -> str:
+    """Resolve a setting from the environment, then Streamlit secrets.
+
+    Process environment values (including values loaded from a local ``.env``)
+    take precedence. This keeps the working local setup unchanged while
+    allowing GitHub-hosted deployments to use securely configured secrets.
+    """
+    value = os.getenv(name)
+    if value is not None and value.strip():
+        return value.strip()
+    secret = _streamlit_secret(name)
+    if secret:
+        return secret
+    return default
+
+
 def _env_path(name: str, default: Path) -> Path:
     """Return a path from the environment, falling back to ``default``."""
-    raw = os.getenv(name, "").strip()
+    raw = _setting(name).strip()
     return Path(raw).expanduser() if raw else default
 
 
 def _env_float(name: str, default: float) -> float:
     try:
-        return float(os.getenv(name, str(default)))
+        return float(_setting(name, str(default)))
     except (TypeError, ValueError):
         return default
 
 
 def _env_int(name: str, default: int) -> int:
     try:
-        return int(float(os.getenv(name, str(default))))
+        return int(float(_setting(name, str(default))))
     except (TypeError, ValueError):
         return default
 
@@ -61,15 +102,38 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 # ---------------------------------------------------------------------------
 # Gemini / AI assistant configuration
 # ---------------------------------------------------------------------------
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
-GEMINI_TEMPERATURE = min(max(_env_float("GEMINI_TEMPERATURE", 0.2), 0.0), 2.0)
-GEMINI_MAX_OUTPUT_TOKENS = max(_env_int("GEMINI_MAX_OUTPUT_TOKENS", 1200), 128)
-AI_CONTEXT_ROW_LIMIT = min(max(_env_int("AI_CONTEXT_ROW_LIMIT", 40), 5), 200)
+GEMINI_API_KEY: str = ""
+GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+GEMINI_TEMPERATURE: float = 0.2
+GEMINI_MAX_OUTPUT_TOKENS: int = 1200
+AI_CONTEXT_ROW_LIMIT: int = 40
 
 # Controls whether live Gemini requests are permitted.
-# Default is False; set ENABLE_LIVE_GEMINI=true in the environment to enable.
-ENABLE_LIVE_GEMINI = os.getenv("ENABLE_LIVE_GEMINI", "").strip().lower() in ("1", "true", "yes")
+# Default is False; set ENABLE_LIVE_GEMINI=true in .env or in Streamlit secrets.
+ENABLE_LIVE_GEMINI: bool = False
+
+
+def _load_gemini_settings() -> None:
+    """Load Gemini settings from env/.env first, then Streamlit secrets."""
+    global GEMINI_API_KEY, GEMINI_MODEL, GEMINI_TEMPERATURE
+    global GEMINI_MAX_OUTPUT_TOKENS, AI_CONTEXT_ROW_LIMIT, ENABLE_LIVE_GEMINI
+
+    GEMINI_API_KEY = _setting("GEMINI_API_KEY")
+    GEMINI_MODEL = (
+        _setting("GEMINI_MODEL", "gemini-3.5-flash-lite")
+        or "gemini-3.5-flash-lite"
+    )
+    GEMINI_TEMPERATURE = min(max(_env_float("GEMINI_TEMPERATURE", 0.2), 0.0), 2.0)
+    GEMINI_MAX_OUTPUT_TOKENS = max(_env_int("GEMINI_MAX_OUTPUT_TOKENS", 1200), 128)
+    AI_CONTEXT_ROW_LIMIT = min(max(_env_int("AI_CONTEXT_ROW_LIMIT", 40), 5), 200)
+    ENABLE_LIVE_GEMINI = _setting("ENABLE_LIVE_GEMINI").lower() in (
+        "1",
+        "true",
+        "yes",
+    )
+
+
+_load_gemini_settings()
 
 # Values that indicate a placeholder rather than a real key.
 _PLACEHOLDER_KEYS = {"", "your-key-here", "your_api_key", "changeme", "none"}

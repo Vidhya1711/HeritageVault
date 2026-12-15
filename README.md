@@ -94,7 +94,7 @@ The stack below reflects the actual project dependencies and source code.
 | Data processing | pandas | Visitor trend/dataframe handling and tabular display support |
 | Visualization | Plotly | Charts for risk, readiness, visitor trends, and revenue |
 | AI SDK | `google-genai` | Optional Gemini API client for the AI assistant |
-| Configuration | `python-dotenv` | Loads local `.env` values (optional) |
+| Configuration | `python-dotenv` + Streamlit secrets | Loads local `.env` values or securely configured GitHub/Streamlit secrets |
 | Image dependency | Pillow | Included runtime dependency |
 | Testing | pytest | Automated tests for services, views, database, and navigation |
 
@@ -153,7 +153,9 @@ HeritageVault/
 ├── seed_data.py                    # Deterministic sample data seeding
 ├── requirements.txt                # Runtime dependencies
 ├── requirements-dev.txt            # Development/test dependency include
-├── .env.example                    # Environment variable template
+├── .env.example                    # Local environment variable template
+├── .streamlit/
+│   └── secrets.toml.example        # GitHub/Streamlit Cloud secrets template
 ├── LICENSE                         # MIT license
 ├── README.md                       # Project documentation
 ├── data/
@@ -266,13 +268,13 @@ The AI assistant can run in two modes:
 - **Gemini disabled / not configured**: returns a deterministic, database-grounded fallback answer.
 - **Gemini enabled and configured**: sends a constrained prompt built from retrieved database rows.
 
-### Safe setup
+A fresh GitHub checkout does **not** contain `.env`; it is excluded from Git by design. Configure the key securely using one of the two methods below. The sidebar text `Gemini: Key not set` means no plausible key was found in either the local environment or Streamlit secrets.
+
+### Local checkout (`.env`)
 
 1. Copy `.env.example` to `.env`.
 2. Set your key in `.env` (local only).
 3. Set `ENABLE_LIVE_GEMINI=true` only when you want live Gemini calls.
-
-Example:
 
 ```dotenv
 GEMINI_API_KEY=your_real_key_here
@@ -283,11 +285,26 @@ AI_CONTEXT_ROW_LIMIT=40
 ENABLE_LIVE_GEMINI=true
 ```
 
+### GitHub / Streamlit Cloud (Streamlit secrets)
+
+For a hosted GitHub deployment, add these keys in the Streamlit app's **Secrets** settings. For a local Streamlit run from a Git checkout, copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and fill in your own values.
+
+```toml
+GEMINI_API_KEY = "your_real_key_here"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+GEMINI_TEMPERATURE = 0.2
+GEMINI_MAX_OUTPUT_TOKENS = 1200
+AI_CONTEXT_ROW_LIMIT = 40
+ENABLE_LIVE_GEMINI = true
+```
+
+`config.py` resolves settings in this order: process environment / local `.env` first, then Streamlit secrets. This keeps the existing local setup unchanged. To enable live answers, **both** a plausible key and `ENABLE_LIVE_GEMINI=true` are required; otherwise the assistant safely falls back.
+
 ### Important safety notes
 
-- **Never commit `.env` or real API keys to GitHub.**
-- `.env` is ignored by `.gitignore`; `.env.example` is safe to commit.
-- The application reads configuration from environment variables / local `.env` through `config.py`.
+- **Never commit `.env`, `.streamlit/secrets.toml`, or real API keys to GitHub.**
+- `.env`, `.env.*`, and `.streamlit/secrets.toml` are ignored by `.gitignore`; the two `.example` templates are safe to commit.
+- `config.py` is the only place that loads these values; the sidebar and Module 08 use the same `config.gemini_is_configured()` check.
 - The assistant does not accept API keys from the browser UI.
 - If no valid key is configured, the rest of the application still works.
 
@@ -320,8 +337,8 @@ python scripts/verify_db.py
 The following checks were run in this workspace before publishing:
 
 - `python -m py_compile` on the main application, services, and view modules: **passed**.
-- Targeted regression suites for navigation, catalog, HeritageGuard, exhibition readiness, restoration timeline, and Conservation Management: **passed**.
-- Full suite: **379 passed, 5 failed**. The five failures are pre-existing fallback-message assertion mismatches in `tests/test_assistant.py`; all other tests, including conservation, exhibition, catalog, HeritageGuard, restoration, visitor, navigation, and database tests, passed.
+- Targeted regression suites for navigation, catalog, HeritageGuard, exhibition readiness, restoration timeline, Conservation Management, and Gemini configuration/secrets: **passed**.
+- Full suite: **385 passed, 5 failed**. The five failures are pre-existing fallback-message assertion mismatches in `tests/test_assistant.py`; all other tests, including conservation, exhibition, catalog, HeritageGuard, restoration, visitor, navigation, database, and Gemini secret-loading tests, passed.
 
 No application-code workaround was applied to those five expected-message mismatches.
 
