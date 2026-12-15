@@ -1,7 +1,7 @@
 """Phase 1 UI navigation and application-shell tests for HeritageVault.
 
 Exercises the unified sidebar navigation, stable internal module keys,
-conditional module routing, honest Not Yet Available states, and absence of
+conditional module routing, accurate module status states, and absence of
 duplicate navigation menus via ``streamlit.testing.v1.AppTest`` against
 isolated temporary databases.
 """
@@ -89,7 +89,10 @@ def test_single_unified_sidebar_navigation_on_initial_load(monkeypatch, db_path)
 
     # No legacy duplicate selectbox or static HTML sidebar menu.
     assert not any(sb.key == "er_module_selector" for sb in app.selectbox)
-    assert '<div class="hv-nav-item' not in _markdown_text(app)
+    dashboard_md = _markdown_text(app)
+    assert '<div class="hv-nav-item' not in dashboard_md
+    assert "Conservation Management" in dashboard_md
+    assert "Not Yet Available" not in dashboard_md
 
 
 @pytest.mark.parametrize("target_key", EXPECTED_MODULE_KEYS)

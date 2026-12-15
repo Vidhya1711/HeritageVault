@@ -92,7 +92,7 @@ MODULE_STATUS_BADGES: dict[str, str] = {
     "dashboard": "Live",
     "catalog": "Live",
     "heritage_guard": "Live",
-    "conservation": "Not Yet Available",
+    "conservation": "Live",
     "exhibitions": "Live",
     "visitors": "Live",
     "restoration": "Live",

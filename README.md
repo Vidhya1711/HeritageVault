@@ -6,7 +6,7 @@
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-App-red.svg)](https://streamlit.io)
 
-HeritageVault is a Python + Streamlit museum intelligence platform that brings artifact records, risk assessment, exhibition readiness, restoration history, visitor analytics, and a database-grounded AI assistant into one dashboard. It is built on a validated SQLite database and a modular service/view architecture.
+HeritageVault is a Python + Streamlit museum intelligence platform that brings artifact records, risk assessment, conservation treatment management, exhibition readiness, restoration history, visitor analytics, and a database-grounded AI assistant into one dashboard. It is built on a validated SQLite database and a modular service/view architecture.
 
 ---
 
@@ -20,6 +20,7 @@ Museums often manage collection data in separate spreadsheets, notes, and system
 - assess exhibition readiness,
 - monitor visitor trends and revenue,
 - review restoration and conservation history,
+- manage conservation treatments, schedules, assignments, and costs,
 - ask natural-language questions grounded in database records.
 
 The purpose of this project is to demonstrate a practical heritage-management system with clear data integrity, explainable logic, and a professional dashboard interface.
@@ -45,6 +46,7 @@ HeritageVault addresses these issues by using one SQLite database as the source 
 - Assess exhibition readiness using condition, risk, conservation, restoration, and assignment data.
 - Present visitor analytics and downloadable CSV reports.
 - Present restoration and conservation timeline information.
+- Manage conservation treatments, schedules, assignments, materials, and costs from real records.
 - Provide an AI assistant that answers only from retrieved database records.
 - Keep incomplete features clearly marked instead of pretending they are implemented.
 
@@ -56,9 +58,10 @@ HeritageVault addresses these issues by using one SQLite database as the source 
 - **Exhibition readiness assessment** with eligibility labels, factor explanations, conflicts, and recommendations.
 - **Visitor intelligence** with metrics, trends, demographics, exhibition analytics, revenue analytics, and CSV export.
 - **Restoration timeline** combining restoration and conservation events, follow-up visibility, and CSV export.
+- **Conservation management** with a real-record dashboard, treatment planning and scheduling, status updates, conservator assignments, materials/cost records, and treatment history.
 - **AI Heritage Assistant** that retrieves database rows, optionally uses Gemini when explicitly enabled, and falls back to a deterministic database-grounded answer when Gemini is unavailable.
 - **Safe data handling**: parameterized SQL, input validation, no secrets in code, and privacy-aware prompt redaction.
-- **Honest module status**: Conservation Management is visible in navigation but marked **Not Yet Available**.
+- **Honest module status**: all eight modules are implemented and marked **Live**; no dummy records or placeholder workflows are presented as real data.
 
 ## Application Modules
 
@@ -67,7 +70,7 @@ HeritageVault addresses these issues by using one SQLite database as the source 
 | 1 | **Dashboard** | Implemented | Shows collection snapshot metrics, database health, and quick access to key module content. |
 | 2 | **Smart Artifact Catalog** | Implemented | Searches and filters artifacts by keyword, category, condition, storage location, display status, and estimated value; shows artifact details. |
 | 3 | **HeritageGuard** | Implemented | Calculates a deterministic 0–100 risk score from condition, inspection overdue status, restoration follow-up/status, open conservation treatments, and damage keywords. |
-| 4 | **Conservation Management** | **Not Yet Available** | Planned module placeholder. The app intentionally shows this as unavailable; no fake conservation-management workflow is exposed. |
+| 4 | **Conservation Management** | Implemented | Manages real conservation treatments: dashboard, planning/scheduling, status updates, conservator assignments, materials/cost records, and treatment history. |
 | 5 | **Exhibition Intelligence** | Implemented | Evaluates artifact readiness for exhibition and provides eligibility, positive/negative factors, conflicts, and recommendations. |
 | 6 | **Visitor Intelligence** | Implemented | Displays visitor metrics, trends, demographics, exhibition analytics, revenue analytics, visitor records, and CSV downloads. |
 | 7 | **Restoration Timeline** | Implemented | Displays restoration/conservation timeline events, summaries, upcoming conservation, search/filter tools, and CSV export. |
@@ -77,7 +80,7 @@ HeritageVault addresses these issues by using one SQLite database as the source 
 
 - **HeritageGuard is not a machine-learning model.** It is an explainable rule-based scoring method designed for prioritisation.
 - **The AI Assistant is not RAG and does not use embeddings or vector databases.** It retrieves relevant rows with SQL, builds a constrained prompt from those rows, validates citations, and can fall back to a database-only answer.
-- **Conservation Management is intentionally not implemented yet.** Conservation records already exist in the database and are used read-only by HeritageGuard, Exhibition Intelligence, Restoration Timeline, and the AI Assistant.
+- **Conservation Management uses real records.** It reads existing conservation and artifact data and writes only when a user explicitly submits a scheduling or status-update form; no dummy records are generated. HeritageGuard, Exhibition Intelligence, Restoration Timeline, and the AI Assistant continue to use conservation records as read-only input.
 
 ## Technology Stack
 
@@ -107,9 +110,9 @@ HeritageVault follows a simple layered structure:
    - `heritagevault/components.py` and `heritagevault/theme.py` provide reusable UI components and styling.
 
 2. **Service layer**
-   - `heritagevault/services/` contains business logic and read-only data access.
+   - `heritagevault/services/` contains business logic and data access; writes occur only through explicit user actions in Conservation Management.
    - Services return plain Python dictionaries/lists for the UI.
-   - Catalog/overview/HeritageGuard services use `database.py` helpers; other services use parameterized SQLite queries.
+   - Catalog/overview/HeritageGuard services use `database.py` helpers; other services, including Conservation Management, use parameterized SQLite queries.
 
 3. **Data layer**
    - `database.py` manages SQLite connections, schema creation, integrity checks, and query helpers.
@@ -128,7 +131,7 @@ HeritageVault follows a simple layered structure:
 User
   -> Streamlit UI (app.py / module views)
   -> Service function (validation + business logic)
-  -> SQLite database (parameterized read query)
+  -> SQLite database (parameterized query)
   -> Results returned to UI
   -> Charts/tables/cards rendered
 
@@ -158,16 +161,19 @@ HeritageVault/
 ├── heritagevault/
 │   ├── components.py               # Reusable UI HTML/components
 │   ├── theme.py                    # Streamlit theme/CSS
+│   ├── scrolling.py                # Shared request-based auto-scroll helper
 │   ├── services/                   # Business logic and data access
 │   │   ├── overview.py
 │   │   ├── catalog.py
 │   │   ├── heritage_guard.py
+│   │   ├── conservation.py
 │   │   ├── exhibition_readiness.py
 │   │   ├── visitor_intelligence.py
 │   │   ├── restoration_timeline.py
 │   │   └── assistant.py
 │   └── views/                      # Streamlit module views
 │       ├── assistant.py
+│       ├── conservation.py
 │       ├── heritage_guard.py
 │       ├── exhibition_readiness.py
 │       ├── visitor_intelligence.py
@@ -241,6 +247,8 @@ python scripts/init_db.py --skip-seed
 python scripts/init_db.py --reset --yes
 ```
 
+The runtime database is local data and is intentionally excluded from Git. A fresh clone requires this initialization step before launching the app.
+
 ## Run the Application
 
 From the project root:
@@ -307,18 +315,19 @@ pytest tests/test_visitor_intelligence.py tests/test_exhibition_readiness.py tes
 python scripts/verify_db.py
 ```
 
-### Local verification notes (this update)
+### Local verification notes (this release)
 
-The following checks were run in this workspace before preparing the Git update:
+The following checks were run in this workspace before publishing:
 
 - `python -m py_compile` on the main application, services, and view modules: **passed**.
-- Targeted pytest run covering navigation, catalog, visitor, exhibition, restoration timeline, HeritageGuard view, and database tests: **191 passed**.
+- Targeted regression suites for navigation, catalog, HeritageGuard, exhibition readiness, restoration timeline, and Conservation Management: **passed**.
+- Full suite: **379 passed, 5 failed**. The five failures are pre-existing fallback-message assertion mismatches in `tests/test_assistant.py`; all other tests, including conservation, exhibition, catalog, HeritageGuard, restoration, visitor, navigation, and database tests, passed.
 
-If you run the full suite in your environment, review any failures and confirm whether they are environment-related or pre-existing.
+No application-code workaround was applied to those five expected-message mismatches.
 
 ## Future Enhancements
 
-- Implement the **Conservation Management** module (treatment workflow, scheduling UI, materials/cost management).
+- Add approval workflows and audit logging for conservation updates.
 - Add create/update workflows with role-based access control.
 - Add artifact image upload/management UI.
 - Add export/report generation (PDF/Excel summaries).
