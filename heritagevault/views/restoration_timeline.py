@@ -25,6 +25,8 @@ import streamlit as st
 
 import config
 from heritagevault import components as ui
+from heritagevault.scrolling import render_anchor, request_scroll, scroll_if_requested
+from heritagevault.services.catalog import get_artifact
 from heritagevault.services.restoration_timeline import (
     get_restoration_timeline,
     get_upcoming_conservation,
@@ -411,19 +413,88 @@ def render_restoration_timeline(db_path: str | None = None) -> None:
                 severity = "warning"
 
             with st.container():
-                st.markdown(f"**{_safe_text(event['artifact_name'])}** — {_safe_text(event['description'])}")
+                st.markdown(f"**{_safe_text(event['artifact_name'])}** - {_safe_text(event['description'])}")
                 st.caption(f"Type: {_safe_text(event['event_type'])} | {_safe_text(event['status'])} | "
                            f"{_safe_text(event['restorer_or_conservator'])}")
                 st.markdown(f"**Date:** {_format_date_display(event['start_date'])}")
                 if event["end_date"]:
                     st.caption(f"Completion: {_format_date_display(event['end_date'])}")
                 # Link to artifact detail
-                if st.button(f"View details", key=f"upcoming_{index}_{event['id']}"):
-                    st.session_state["rt_selected_artifact"] = event["artifact_id"]
+                if st.button("View details", key=f"upcoming_{index}_{event['id']}"):
+                    st.session_state["rt_selected_artifact"] = int(event["artifact_id"])
+                    request_scroll("rt_scroll_anchor", "hv-restoration-detail")
                     st.rerun()
                 st.divider()
     else:
         st.caption("No upcoming conservation or follow-up activities scheduled.")
+
+    # ---- Selected artifact details (from View details action) ----
+    selected_detail_id = st.session_state.get("rt_selected_artifact")
+    if selected_detail_id is not None:
+        render_anchor("hv-restoration-detail")
+        st.markdown("---")
+        st.subheader("Restoration Details")
+        artifact = get_artifact(int(selected_detail_id), db_path=resolved_path)
+        if artifact is None:
+            st.warning("The selected artifact could not be found.")
+        else:
+            st.markdown(
+                ui.section_header(
+                    "Artifact restoration record",
+                    f"{artifact.get('name', 'Unknown artifact')}",
+                    f"Accession {artifact.get('accession_number', 'N/A')} ? {artifact.get('category', 'N/A')} ? {artifact.get('condition_status', 'N/A')}",
+                ),
+                unsafe_allow_html=True,
+            )
+            detail_rows = [
+                ("Accession number", str(artifact.get("accession_number") or "N/A"), ""),
+                ("Category", str(artifact.get("category") or "N/A"), ""),
+                ("Condition", str(artifact.get("condition_status") or "N/A"), ""),
+                ("Storage location", str(artifact.get("storage_location") or "N/A"), ""),
+            ]
+            st.markdown(ui.kv_rows(detail_rows), unsafe_allow_html=True)
+
+            detail_timeline = get_restoration_timeline(artifact_id=int(selected_detail_id), db_path=resolved_path, as_of=None)
+            restoration_events = [e for e in detail_timeline if e["event_type"] == "restoration"]
+            conservation_events = [e for e in detail_timeline if e["event_type"] == "conservation"]
+
+            col_left, col_right = st.columns(2, gap="large")
+            with col_left:
+                st.markdown("#### Restoration history")
+                if restoration_events:
+                    for ev in restoration_events:
+                        st.markdown(
+                            f"**{_safe_text(ev['description'])}**  \n"
+                            f"Status: {_safe_text(ev['status'])}  \n"
+                            f"Dates: {_format_date_display(ev['start_date'])} to {_format_date_range(ev['end_date'])}  \n"
+                            f"Restorer: {_safe_text(ev['restorer_or_conservator'])}"
+                        )
+                        if ev.get('follow_up_required'):
+                            st.caption(f"Follow-up required by {_format_date_display(ev.get('next_follow_up_date'))}")
+                        st.divider()
+                else:
+                    st.caption("No restoration records for this artifact.")
+
+            with col_right:
+                st.markdown("#### Conservation history")
+                if conservation_events:
+                    for ev in conservation_events:
+                        st.markdown(
+                            f"**{_safe_text(ev['description'])}**  \n"
+                            f"Status: {_safe_text(ev['status'])}  \n"
+                            f"Dates: {_format_date_display(ev['start_date'])} to {_format_date_range(ev['end_date'])}  \n"
+                            f"Conservator: {_safe_text(ev['restorer_or_conservator'])}"
+                        )
+                        st.divider()
+                else:
+                    st.caption("No conservation records for this artifact.")
+
+            if st.button("Close details", key="rt_close_details", use_container_width=True):
+                st.session_state.pop("rt_selected_artifact", None)
+                st.session_state.pop("rt_scroll_anchor", None)
+                st.rerun()
+
+        scroll_if_requested("rt_scroll_anchor", "hv-restoration-detail")
 
     # ---- Search and Filter ----
     with st.expander("Advanced Search & Filter", expanded=False):

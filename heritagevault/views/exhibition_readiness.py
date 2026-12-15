@@ -19,6 +19,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from heritagevault import components as ui
+from heritagevault.scrolling import render_anchor, request_scroll, scroll_if_requested
 from heritagevault.services.exhibition_readiness import (
     assess_artifact_readiness,
     assess_collection_readiness,
@@ -52,6 +53,9 @@ ELIGIBILITY_METRIC_TONES: dict[str, str] = {
     ELIGIBILITY_NOT_READY: "danger",
     ELIGIBILITY_REQUIRES_REVIEW: "warn",
 }
+
+ALL_CATEGORIES_LABEL = "All Categories"
+NO_CATEGORY_LABEL = "No category"
 
 # ---------------------------------------------------------------------------
 # Filters state initialisation (runs before any widget is created)
@@ -143,6 +147,77 @@ def _percent(count: int, total: int) -> str:
     return f"{count / total * 100:.1f}%"
 
 
+def artifact_record_category(artifact_data: dict[str, Any]) -> str | None:
+    """Return the stored artifact category, or None when it is blank."""
+    metadata = artifact_data.get("artifact_metadata") or {}
+    raw = metadata.get("category")
+    if raw is None:
+        return None
+    text = str(raw).strip()
+    return text or None
+
+
+def category_select_options(assessments: list[dict[str, Any]]) -> list[str]:
+    """Build dropdown options from categories actually present in assessments."""
+    named = sorted(
+        {
+            category
+            for category in (artifact_record_category(item) for item in assessments)
+            if category
+        }
+    )
+    options = [ALL_CATEGORIES_LABEL, *named]
+    if any(artifact_record_category(item) is None for item in assessments):
+        options.append(NO_CATEGORY_LABEL)
+    return options
+
+
+def filter_assessments_by_category(
+    assessments: list[dict[str, Any]],
+    selected_category: str,
+) -> list[dict[str, Any]]:
+    """Keep assessments for one category. ``All Categories`` keeps every record."""
+    if selected_category in ("", ALL_CATEGORIES_LABEL):
+        return list(assessments)
+    if selected_category == NO_CATEGORY_LABEL:
+        return [item for item in assessments if artifact_record_category(item) is None]
+    return [
+        item
+        for item in assessments
+        if artifact_record_category(item) == selected_category
+    ]
+
+
+def summarize_eligibility(assessments: list[dict[str, Any]]) -> dict[str, int]:
+    """Count assessments by the same eligibility field the summary cards use."""
+
+    def _count(label: str) -> int:
+        return sum(1 for item in assessments if item.get("eligibility") == label)
+
+    return {
+        ELIGIBILITY_READY: _count(ELIGIBILITY_READY),
+        ELIGIBILITY_READY_CONDITIONS: _count(ELIGIBILITY_READY_CONDITIONS),
+        ELIGIBILITY_NOT_READY: _count(ELIGIBILITY_NOT_READY),
+        ELIGIBILITY_REQUIRES_REVIEW: _count(ELIGIBILITY_REQUIRES_REVIEW),
+    }
+
+
+def summary_from_assessments(
+    assessments: list[dict[str, Any]],
+    as_of: str,
+) -> dict[str, Any]:
+    """Build the metric-card summary from one assessment list."""
+    counts = summarize_eligibility(assessments)
+    return {
+        "as_of": as_of,
+        "total_artifacts": len(assessments),
+        "ready": counts[ELIGIBILITY_READY],
+        "ready_with_conditions": counts[ELIGIBILITY_READY_CONDITIONS],
+        "not_ready": counts[ELIGIBILITY_NOT_READY],
+        "requires_review": counts[ELIGIBILITY_REQUIRES_REVIEW],
+    }
+
+
 # ---------------------------------------------------------------------------
 # Cached loaders
 # ---------------------------------------------------------------------------
@@ -165,7 +240,7 @@ def _load_collection_assessments(
     """Load all artifact assessments, cached by database metadata and date."""
     from heritagevault.services.exhibition_readiness import assess_collection_readiness
     result = assess_collection_readiness(db_path=db_path, as_of=as_of_key)
-    return result.get("artifacts", [])
+    return list(result.get("artifacts", []))
 
 
 # ---------------------------------------------------------------------------
@@ -225,11 +300,15 @@ def _render_metrics(summary: dict[str, Any]) -> None:
     st.markdown(ui.metric_grid(cards), unsafe_allow_html=True)
 
 
-def _render_eligibility_distribution_figure(summary: dict[str, Any]) -> go.Figure:
-    """Build the horizontal eligibility-category distribution chart."""
+def _render_eligibility_distribution_figure(counts: dict[str, int]) -> go.Figure:
+    """Build the horizontal eligibility-category distribution chart.
+
+    ``counts`` is keyed by the eligibility labels used on the summary cards
+    (Ready, Ready with Conditions, Not Ready, Requires Review).
+    """
     # Order: Ready → Ready with Conditions → Not Ready → Requires Review
     order = [ELIGIBILITY_READY, ELIGIBILITY_READY_CONDITIONS, ELIGIBILITY_NOT_READY, ELIGIBILITY_REQUIRES_REVIEW]
-    counts = {cat: int(summary.get(cat, 0)) for cat in order}
+    counts = {cat: int(counts.get(cat, 0)) for cat in order}
     tone_colors = {
         "ok": "#7fb98a",
         "gold": "#c9a24a",
@@ -359,7 +438,9 @@ def _render_artifact_table_row(artifact_data: dict[str, Any]) -> None:
         cols = st.columns([3.4, 1.1, 1.2, 1.0], gap="small")
         with cols[0]:
             st.markdown(f"**{ui.esc(name)}**")
-            st.caption(f"Accession: {ui.esc(str(artifact_data.get('artifact_metadata', {}).get('accession_number', '')))}")
+            category_label = artifact_record_category(artifact_data) or NO_CATEGORY_LABEL
+            accession = artifact_data.get("artifact_metadata", {}).get("accession_number", "")
+            st.caption(f"Accession: {ui.esc(str(accession))} · {ui.esc(category_label)}")
         with cols[1]:
             st.markdown(f"**{score}** / 100")
         with cols[2]:
@@ -367,7 +448,8 @@ def _render_artifact_table_row(artifact_data: dict[str, Any]) -> None:
                 ui.chip(
                     eligibility,
                     ELIGIBILITY_TONES.get(eligibility, ""),
-                )
+                ),
+                unsafe_allow_html=True,
             )
         with cols[3]:
             if st.button(
@@ -377,6 +459,7 @@ def _render_artifact_table_row(artifact_data: dict[str, Any]) -> None:
                 help="Show detailed assessment",
             ):
                 st.session_state["er_selected_artifact_id"] = int(artifact_id)
+                request_scroll("er_scroll_anchor", "hv-exhibition-detail")
                 st.rerun()
 
 
@@ -449,8 +532,7 @@ def _render_artifact_detail(
                     ) or "None identified",
                     "tone": "",
                 },
-            ],
-            unsafe_allow_html=True,
+            ]
         ),
         unsafe_allow_html=True,
     )
@@ -494,10 +576,9 @@ def _render_artifact_detail(
         ui.panel(
             "Recommended next action",
             ui.note(result.get("recommendation", "—")),
-            unsafe_allow_html=True,
         ),
+        unsafe_allow_html=True,
     )
-
 
 # ---------------------------------------------------------------------------
 # View entry point
@@ -543,40 +624,17 @@ def render_exhibition_readiness(
         return
 
     # --- Filters ---
-    # Category filter
-    all_categories = sorted(
-        set(artifact_data.get("artifact_metadata", {}).get("category", "—")
-            for artifact_data in collections)
-    )
-    if "All Categories" not in st.session_state.er_category_filter:
-        category_options = ["All Categories"] + all_categories
-    else:
-        category_options = all_categories
+    # Category options come from the assessed records. A missing category is
+    # offered only when at least one record actually has a blank category.
+    category_options = category_select_options(collections)
+    if st.session_state.get("er_category_selector") not in category_options:
+        st.session_state["er_category_selector"] = ALL_CATEGORIES_LABEL
 
     selected_category = st.selectbox(
         "Category",
         options=category_options,
-        index=(
-            0
-            if "All Categories" not in st.session_state.er_category_filter
-            else st.session_state.er_category_filter.index("All Categories")
-            if "All Categories" in st.session_state.er_category_filter
-            else 0
-        ),
         key="er_category_selector",
     )
-
-    # Update category filter state
-    if st.session_state.er_category_filter and selected_category == "All Categories":
-        st.session_state.er_category_filter = []
-    elif selected_category != "All Categories" and selected_category not in st.session_state.er_category_filter:
-        # Add new category, preserving order, avoiding duplicates
-        if selected_category not in st.session_state.er_category_filter:
-            st.session_state.er_category_filter = (
-                st.session_state.er_category_filter + [selected_category]
-            ) if st.session_state.er_category_filter else [selected_category]
-    elif selected_category == "All Categories" and "All Categories" not in st.session_state.er_category_filter:
-        st.session_state.er_category_filter = ["All Categories"]
 
     # Eligibility filter
     eligibility_options = ["All", ELIGIBILITY_READY, ELIGIBILITY_READY_CONDITIONS,
@@ -596,22 +654,10 @@ def render_exhibition_readiness(
     else:
         st.session_state.er_eligibility_filter = selected_eligibility
 
-    # Apply filters to collections using AND logic
-    filtered_collections = list(collections)
-
-    # Category filter (AND with eligibility)
-    if selected_category != "All Categories" and st.session_state.er_category_filter:
-        # When "All Categories" is not selected, filter by the chosen category(ies)
-        # st.session_state.er_category_filter may contain "All Categories" or specific categories
-        filter_cats = [
-            c for c in st.session_state.er_category_filter if c != "All Categories"
-        ]
-        if filter_cats:
-            # Keep only artifacts whose category matches one of the selected categories
-            filtered_collections = [
-                a for a in filtered_collections
-                if a.get("artifact_metadata", {}).get("category") in filter_cats
-            ]
+    # Category scope drives the summary cards and both charts. The eligibility
+    # control below narrows only the artifact list.
+    category_scoped = filter_assessments_by_category(collections, selected_category)
+    filtered_collections = list(category_scoped)
 
     # Eligibility filter (AND with category)
     if st.session_state.er_eligibility_filter != "All":
@@ -630,13 +676,12 @@ def render_exhibition_readiness(
                 if a.get("eligibility", "") == target_eligibility
             ]
 
-    # --- Render metrics + charts (based on COMPLETE collection, not filtered) ---
-    # Render metrics + charts
-    summary = assess_collection_readiness(db_path=db_path, as_of=as_of_key)
+    # Cards and the eligibility chart share the category-scoped assessments.
+    summary = summary_from_assessments(category_scoped, as_of_key)
     _render_metrics(summary)
 
     # Eligibility distribution chart
-    fig_dist = _render_eligibility_distribution_figure(summary["score_distribution"])
+    fig_dist = _render_eligibility_distribution_figure(summarize_eligibility(category_scoped))
     st.markdown(
         ui.section_header(
             "Eligibility Distribution",
@@ -648,7 +693,7 @@ def render_exhibition_readiness(
     st.plotly_chart(fig_dist, width="stretch", config={"displayModeBar": False})
 
     # Score distribution chart
-    fig_scores = _render_score_distribution_figure(collections)
+    fig_scores = _render_score_distribution_figure(category_scoped)
     st.markdown(
         ui.section_header(
             "Readiness Score Distribution",
@@ -669,6 +714,9 @@ def render_exhibition_readiness(
         unsafe_allow_html=True,
     )
 
+    st.caption(
+        f"Showing {len(filtered_collections):,} of {len(collections):,} artifacts"
+    )
     if not filtered_collections:
         st.info("No artifacts match your criteria. Check that the filters are correct.")
     else:
@@ -680,15 +728,21 @@ def render_exhibition_readiness(
     # Selected artifact detail
     selected_id = st.session_state.get("er_selected_artifact_id")
     if selected_id is not None:
+        render_anchor("hv-exhibition-detail")
         try:
             art_id = int(selected_id)
         except (TypeError, ValueError):
             st.session_state.pop("er_selected_artifact_id", None)
+            st.session_state.pop("er_scroll_anchor", None)
             st.warning("The selected artifact is invalid. Please choose another artifact.")
+            scroll_if_requested("er_scroll_anchor", "hv-exhibition-detail")
             return
         _render_artifact_detail(art_id, as_of_key, db_path_str)
 
         # Close button
         if st.button("Close detail", key="er_close_detail", use_container_width=True):
             st.session_state.pop("er_selected_artifact_id", None)
+            st.session_state.pop("er_scroll_anchor", None)
             st.rerun()
+
+        scroll_if_requested("er_scroll_anchor", "hv-exhibition-detail")

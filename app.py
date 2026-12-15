@@ -16,6 +16,7 @@ import config
 import database
 import seed_data
 from heritagevault import components as ui
+from heritagevault.scrolling import render_anchor, request_scroll, scroll_if_requested
 from heritagevault.services.catalog import (
     VALID_CATEGORIES,
     VALID_CONDITIONS,
@@ -472,12 +473,14 @@ def _render_catalog_section() -> None:
                         use_container_width=True,
                     ):
                         st.session_state.selected_artifact_id = artifact["artifact_id"]
+                        request_scroll("catalog_scroll_anchor", "hv-catalog-detail")
                         st.rerun()
     else:
         st.info("No artifacts match your criteria. Try adjusting your filters.")
 
     # Detail view area
     if st.session_state.selected_artifact_id is not None:
+        render_anchor("hv-catalog-detail")
         artifact = get_artifact(st.session_state.selected_artifact_id)
         if artifact:
             st.markdown("---")
@@ -523,6 +526,7 @@ def _render_catalog_section() -> None:
             if st.button("Clear selection", use_container_width=True):
                 st.session_state.selected_artifact_id = None
                 st.rerun()
+        scroll_if_requested("catalog_scroll_anchor", "hv-catalog-detail")
 
 
 def _render_dashboard_page(overview_data: dict[str, Any], health_data: dict[str, Any]) -> None:
@@ -788,17 +792,20 @@ def _render_restoration_page() -> None:
 
     _render_view_safely("restoration", _load)
 
+def _render_conservation_page() -> None:
+    def _load() -> None:
+        from heritagevault.views.conservation import render_conservation_management
+
+        render_conservation_management(db_path=config.DATABASE_PATH)
+
+    _render_view_safely("conservation", _load)
+
 
 MODULE_RENDERERS: dict[str, Any] = {
     "dashboard": lambda: _render_dashboard_page(overview, health),
     "catalog": _render_catalog_section,
     "heritage_guard": lambda: render_heritage_guard(db_path=config.DATABASE_PATH),
-    "conservation": lambda: _render_not_available(
-        "conservation",
-        "The Conservation Management module has not been implemented yet.",
-        "Planned capabilities include treatment scheduling, conservator assignments, "
-        "materials tracking, and conservation cost reporting.",
-    ),
+    "conservation": _render_conservation_page,
     "exhibitions": _render_exhibitions_page,
     "visitors": _render_visitors_page,
     "restoration": _render_restoration_page,

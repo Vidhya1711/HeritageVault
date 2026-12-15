@@ -108,7 +108,7 @@ def test_sidebar_navigation_switches_to_every_module_without_crash(
     assert active_btn.proto.type == "primary"
 
 
-def test_conservation_shows_honest_not_yet_available_state(monkeypatch, db_path):
+def test_conservation_module_renders_real_content(monkeypatch, db_path):
     app = _launch_app(monkeypatch, db_path)
     next(btn for btn in app.button if btn.key == "nav_conservation").click().run()
 
@@ -116,7 +116,8 @@ def test_conservation_shows_honest_not_yet_available_state(monkeypatch, db_path)
     rendered = _markdown_text(app)
     info = _info_text(app)
     assert "Conservation Management" in rendered
-    assert "Not Yet Available" in info
+    assert "Treatment planning and conservation workload" in rendered
+    assert "Not Yet Available" not in info
     assert "Collection at a glance" not in rendered
     assert "Artifact Results" not in rendered
 

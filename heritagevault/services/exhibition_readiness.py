@@ -384,6 +384,7 @@ def assess_artifact_readiness(
         "artifact_metadata": {
             "accession_number": artifact.get("accession_number", "Unknown"),
             "name": artifact.get("name", "Unknown"),
+            "category": _stored_category(artifact.get("category")),
             "condition_status": condition,
             "risk_category": hg_assessment.get("category", "Unknown"),
         },
@@ -449,6 +450,14 @@ def assess_collection_readiness(
 # ---------------------------------------------------------------------------
 # Internal helpers
 # ---------------------------------------------------------------------------
+
+def _stored_category(value: Any) -> Optional[str]:
+    """Return a stored category name, or None when the column is blank."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
 
 def _coerce_as_of(as_of: Any) -> Any:
     """Normalise the as_of argument."""
@@ -609,6 +618,7 @@ def _missing_artifact_response(artifact_id: int, eval_date: Any) -> Dict[str, An
         "artifact_metadata": {
             "accession_number": "Unknown",
             "name": "Unknown",
+            "category": None,
             "condition_status": "Unknown",
             "risk_category": "Unknown",
         },

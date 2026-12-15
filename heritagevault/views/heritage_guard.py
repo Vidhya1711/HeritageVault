@@ -21,6 +21,7 @@ import streamlit as st
 import config
 import database
 from heritagevault import components as ui
+from heritagevault.scrolling import render_anchor, request_scroll, scroll_if_requested
 from heritagevault.services.heritage_guard import (
     CONDITION_MAX,
     DAMAGE_MAX,
@@ -84,6 +85,8 @@ SORT_OPTIONS: dict[str, str] = {
 
 # Session-state keys used by the view.
 _SELECTED_KEY = "hg_selected_artifact_id"
+_SCROLL_KEY = "hg_scroll_anchor"
+_DETAIL_ANCHOR = "hv-heritageguard-detail"
 
 
 # ---------------------------------------------------------------------------
@@ -505,6 +508,7 @@ def _render_explorer(results: Sequence[dict[str, Any]]) -> None:
                     use_container_width=True,
                 ):
                     st.session_state[_SELECTED_KEY] = artifact_id
+                    request_scroll(_SCROLL_KEY, _DETAIL_ANCHOR)
                     st.rerun()
 
 
@@ -698,20 +702,24 @@ def _render_selected_detail(
     selected = st.session_state.get(_SELECTED_KEY)
     if selected is None:
         return
+    render_anchor(_DETAIL_ANCHOR)
     try:
         artifact_id = int(selected)
     except (TypeError, ValueError):
         st.session_state.pop(_SELECTED_KEY, None)
         st.warning("The selected artifact is invalid. Please choose another artifact.")
+        scroll_if_requested(_SCROLL_KEY, _DETAIL_ANCHOR)
         return
 
     try:
         details = _load_details(db_path, signature, artifact_id, as_of_key)
     except ValueError as exc:
         st.error(f"Invalid assessment date: {exc}")
+        scroll_if_requested(_SCROLL_KEY, _DETAIL_ANCHOR)
         return
     except (database.DatabaseError, sqlite3.Error) as exc:
         st.error(f"HeritageGuard could not load the artifact detail: {exc}")
+        scroll_if_requested(_SCROLL_KEY, _DETAIL_ANCHOR)
         return
 
     if "error" in details:
@@ -723,9 +731,11 @@ def _render_selected_detail(
         ):
             st.session_state.pop(_SELECTED_KEY, None)
             st.rerun()
+        scroll_if_requested(_SCROLL_KEY, _DETAIL_ANCHOR)
         return
 
     _render_detail(details, as_of_key)
+    scroll_if_requested(_SCROLL_KEY, _DETAIL_ANCHOR)
 
 
 # ---------------------------------------------------------------------------
