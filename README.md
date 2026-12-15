@@ -186,76 +186,90 @@ HeritageVault/
 └── tests/                          # Pytest test suite
 ```
 
-## Installation and Setup (Windows)
+## Installation and Setup (Windows CMD)
+
+Open **Command Prompt (`cmd.exe`)** and run the commands below from the project root unless stated otherwise.
 
 ### Prerequisites
 
 - Windows 10/11
-- Python 3.12+ installed
-- Git (optional)
+- Python 3.12+ installed and available as `python` in Command Prompt
+- Git installed (needed to clone the repository)
 
-### 1. Clone or open the project
+### 1. Clone the repository
 
-```powershell
-cd C:\Users\<YourName>\OneDrive\Documents\HeritageVault
-```
-
-If cloning from GitHub:
-
-```powershell
+```cmd
+cd /d %USERPROFILE%\Documents
 git clone https://github.com/Vidhya1711/HeritageVault.git
 cd HeritageVault
 ```
 
+If you already have the project folder, open it directly:
+
+```cmd
+cd /d C:\Users\<YourName>\Documents\HeritageVault
+```
+
 ### 2. Create and activate a virtual environment
 
-```powershell
+```cmd
 python -m venv .venv
-.venv\Scripts\Activate.ps1
+.venv\Scripts\activate.bat
 ```
+
+After activation, the Command Prompt line starts with `(.venv)`.
 
 ### 3. Install dependencies
 
-```powershell
+```cmd
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
 For development/testing tools:
 
-```powershell
+```cmd
 pip install -r requirements-dev.txt
 ```
 
-### 4. Configure environment variables
+### 4. Create `.env` and enter your Gemini API key
 
-Copy the example file:
+Copy the example file, then open it in Notepad:
 
-```powershell
-Copy-Item .env.example .env
+```cmd
+copy .env.example .env
+notepad .env
 ```
 
-Edit `.env` and set values as needed (see configuration section below).
+In `.env`, replace the empty key value with your own key:
+
+```dotenv
+GEMINI_API_KEY=your_real_key_here
+ENABLE_LIVE_GEMINI=true
+```
+
+Save and close Notepad. The `.env` file stays on your computer and is excluded from Git.
 
 ### 5. Initialize the database (first run or reset)
 
-```powershell
-python scripts/init_db.py
+```cmd
+python scripts\init_db.py
 ```
 
 Useful options:
 
-```powershell
-python scripts/init_db.py --skip-seed
-python scripts/init_db.py --reset --yes
+```cmd
+python scripts\init_db.py --skip-seed
+python scripts\init_db.py --reset --yes
 ```
 
 The runtime database is local data and is intentionally excluded from Git. A fresh clone requires this initialization step before launching the app.
 
 ## Run the Application
 
-From the project root:
+From the project root, with the virtual environment activated:
 
-```powershell
+```cmd
 streamlit run app.py
 ```
 
@@ -272,9 +286,11 @@ A fresh GitHub checkout does **not** contain `.env`; it is excluded from Git by 
 
 ### Local checkout (`.env`)
 
-1. Copy `.env.example` to `.env`.
-2. Set your key in `.env` (local only).
-3. Set `ENABLE_LIVE_GEMINI=true` only when you want live Gemini calls.
+1. In Command Prompt, run `copy .env.example .env`.
+2. Open the file with `notepad .env`.
+3. Replace `GEMINI_API_KEY=` with `GEMINI_API_KEY=your_real_key_here`.
+4. Set `ENABLE_LIVE_GEMINI=true` only when you want live Gemini calls.
+5. Save `.env`; it remains local only.
 
 ```dotenv
 GEMINI_API_KEY=your_real_key_here
@@ -314,22 +330,22 @@ ENABLE_LIVE_GEMINI = true
 
 Run the full test suite:
 
-```powershell
-pytest
+```cmd
+python -m pytest
 ```
 
 Run selected tests (examples):
 
-```powershell
-pytest tests/test_navigation.py tests/test_database.py -q
-pytest tests/test_catalog.py tests/test_heritage_guard_view.py -q
-pytest tests/test_visitor_intelligence.py tests/test_exhibition_readiness.py tests/test_digital_restoration_timeline.py -q
+```cmd
+python -m pytest tests/test_navigation.py tests/test_database.py -q
+python -m pytest tests/test_catalog.py tests/test_heritage_guard_view.py -q
+python -m pytest tests/test_visitor_intelligence.py tests/test_exhibition_readiness.py tests/test_digital_restoration_timeline.py -q
 ```
 
 ### Verify database
 
-```powershell
-python scripts/verify_db.py
+```cmd
+python scripts\verify_db.py
 ```
 
 ### Local verification notes (this release)
@@ -338,6 +354,7 @@ The following checks were run in this workspace before publishing:
 
 - `python -m py_compile` on the main application, services, and view modules: **passed**.
 - Targeted regression suites for navigation, catalog, HeritageGuard, exhibition readiness, restoration timeline, Conservation Management, and Gemini configuration/secrets: **passed**.
+- Fresh-clone check from the GitHub `main` branch: `python scripts\init_db.py` created and seeded the database, `python scripts\verify_db.py` passed, and all eight modules rendered successfully. Module 08 showed `Gemini live enabled` when a test key was supplied through `.env`; no live API request was made.
 - Full suite: **385 passed, 5 failed**. The five failures are pre-existing fallback-message assertion mismatches in `tests/test_assistant.py`; all other tests, including conservation, exhibition, catalog, HeritageGuard, restoration, visitor, navigation, database, and Gemini secret-loading tests, passed.
 
 No application-code workaround was applied to those five expected-message mismatches.
